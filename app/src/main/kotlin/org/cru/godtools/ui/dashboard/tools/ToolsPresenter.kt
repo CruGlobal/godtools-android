@@ -25,7 +25,7 @@ import org.ccci.gto.android.common.sync.rememberSyncTask
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.ACTION_OPEN_TOOL_DETAILS
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.SOURCE_ALL_TOOLS
-import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.SOURCE_SPOTLIGHT
+import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.SOURCE_FEATURED
 import org.cru.godtools.base.Settings
 import org.cru.godtools.base.ui.circuit.screen.dashboard.page.ToolsScreen
 import org.cru.godtools.db.repository.LanguagesRepository
@@ -96,7 +96,7 @@ class ToolsPresenter @AssistedInject internal constructor(
         // wait for the stored filter to load so we don't briefly sync/load the app language instead
         featuredLocale?.let { RegisterFeaturedToolsSyncTask(it) }
         val featuredTools = rememberFeaturedTools(featuredLocale) {
-            openToolDetails(it, featuredLocale, SOURCE_SPOTLIGHT)
+            openToolDetails(it, featuredLocale, SOURCE_FEATURED)
         }
 
         val tools = rememberTools(
