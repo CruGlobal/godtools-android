@@ -123,7 +123,7 @@ Gradle convention plugins: `godtools.application-conventions`, `godtools.library
 
 ## Code Style
 
-Style is enforced by [ktlint](https://pinterest.github.io/ktlint/) with the `android_studio` code style.
+Style is enforced by [ktlint](https://ktlint.github.io/ktlint/) with the `android_studio` code style.
 
 - Max line length: 120
 - Indent: 4 spaces
