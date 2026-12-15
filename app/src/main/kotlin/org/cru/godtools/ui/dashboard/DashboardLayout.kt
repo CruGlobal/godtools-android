@@ -72,7 +72,7 @@ internal fun DashboardLayout(state: UiState, modifier: Modifier = Modifier) {
 
     val backStack = rememberSaveableBackStack(state.initialPage)
     val navigator = rememberDashboardPageNavigator(backStack, state.eventSink)
-    val currentScreen = backStack.currentScreen ?: HomeScreen
+    val currentScreen = backStack.currentScreen ?: LessonsScreen
 
     AppUpdateSnackbar(state.snackbarState)
     DashboardLayoutAnalytics(currentScreen)

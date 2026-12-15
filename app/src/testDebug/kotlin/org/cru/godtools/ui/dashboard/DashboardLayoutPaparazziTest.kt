@@ -91,7 +91,9 @@ class DashboardLayoutPaparazziTest(
     @Test
     fun `DashboardLayout() - Drawer Open`() {
         assumeTrue(locale == null)
-        snapshotDashboardLayout(state.copy(drawerState = DrawerMenuScreenStateTestData.open))
+        snapshotDashboardLayout(
+            state.copy(drawerState = DrawerMenuScreenStateTestData.open, initialPage = HomeScreen)
+        )
     }
 
     // region ToolsLayout

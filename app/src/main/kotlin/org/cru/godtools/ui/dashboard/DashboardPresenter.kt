@@ -26,7 +26,7 @@ import org.ccci.gto.android.common.sync.rememberSyncTaskRegistry
 import org.cru.godtools.base.CONFIG_UI_DASHBOARD_PERSONALIZATION_ENABLED
 import org.cru.godtools.base.ui.circuit.screen.dashboard.DashboardScreen
 import org.cru.godtools.base.ui.circuit.screen.dashboard.page.DashboardPage
-import org.cru.godtools.base.ui.circuit.screen.dashboard.page.HomeScreen
+import org.cru.godtools.base.ui.circuit.screen.dashboard.page.LessonsScreen
 import org.cru.godtools.sync.GodToolsSyncService
 import org.cru.godtools.ui.dashboard.DashboardPresenter.UiState
 import org.cru.godtools.ui.dashboard.personalization.DashboardPersonalizationState
@@ -46,7 +46,7 @@ class DashboardPresenter @AssistedInject internal constructor(
     data class UiState internal constructor(
         val drawerState: DrawerMenuScreen.State = DrawerMenuScreen.State(),
         val isSyncing: Boolean = false,
-        val initialPage: DashboardPage = HomeScreen,
+        val initialPage: DashboardPage = LessonsScreen,
         val snackbarState: SnackbarHostState = SnackbarHostState(),
         val personalization: DashboardPersonalizationState = DashboardPersonalizationState(),
         internal val eventSink: (UiEvent) -> Unit = {},
