@@ -5,7 +5,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,7 +85,6 @@ class OnboardingPresenter @AssistedInject constructor(
                 countrySettingsNavigator.goTo(CountrySettingsScreen)
             }
         }
-        LaunchedEffect(Unit) { settings.setFeatureDiscovered(FEATURE_TUTORIAL_ONBOARDING) }
         return UiState(
             pagerState = pagerState,
             userScrollEnabled = (languageWasSet && countryWasSet) || pagerState.currentPage > 0
@@ -102,11 +100,13 @@ class OnboardingPresenter @AssistedInject constructor(
 
                 UiEvent.Skip -> {
                     eventBus.post(TutorialAnalyticsActionEvent(TutorialAnalyticsActionNames.ONBOARDING_SKIP))
+                    settings.setFeatureDiscovered(FEATURE_TUTORIAL_ONBOARDING)
                     navigator.pop()
                 }
 
                 UiEvent.Finish -> {
                     eventBus.post(TutorialAnalyticsActionEvent(TutorialAnalyticsActionNames.ONBOARDING_FINISH))
+                    settings.setFeatureDiscovered(FEATURE_TUTORIAL_ONBOARDING)
                     navigator.pop()
                 }
             }
