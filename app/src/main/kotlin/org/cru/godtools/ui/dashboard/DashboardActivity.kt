@@ -99,7 +99,10 @@ class DashboardActivity : BaseActivity() {
             permissionContinuation = null
         }
 
-        optInNotificationController.shouldPromptNotificationSheet()
+        if (!viewModel.isOptInNotificationChecked) {
+            viewModel.isOptInNotificationChecked = true
+            if (deepLinkScreen == null) optInNotificationController.shouldPromptNotificationSheet()
+        }
         // endregion optInNotification
 
         enableEdgeToEdge()
