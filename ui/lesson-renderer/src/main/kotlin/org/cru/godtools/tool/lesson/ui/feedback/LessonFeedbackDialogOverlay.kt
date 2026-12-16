@@ -18,9 +18,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,7 +41,7 @@ class LessonFeedbackDialogOverlay(private val pageReached: Int) : Overlay<Lesson
     @Composable
     override fun Content(navigator: OverlayNavigator<Result>) {
         var helpful by rememberSaveable { mutableStateOf<Boolean?>(null) }
-        var readiness by rememberSaveable { mutableFloatStateOf(1f) }
+        val readiness = rememberSliderState(value = 1f, steps = 8, trackRange = 1f..10f)
 
         AlertDialog(
             title = { Text(stringResource(R.string.lesson_feedback_title)) },
@@ -72,17 +72,15 @@ class LessonFeedbackDialogOverlay(private val pageReached: Int) : Overlay<Lesson
                     )
                     @OptIn(ExperimentalMaterial3Api::class)
                     Slider(
-                        value = readiness,
-                        onValueChange = { readiness = it },
-                        valueRange = 1f..10f,
-                        steps = 8,
+                        state = readiness,
+                        onValueChange = { readiness.value = it },
                         interactionSource = readinessInteractionSource,
                         thumb = {
                             Label(
                                 label = {
                                     PlainTooltip(shape = CircleShape) {
                                         Text(
-                                            readiness.toInt().toString(),
+                                            readiness.value.toInt().toString(),
                                             modifier = Modifier
                                                 .sizeIn(24.dp, 32.dp)
                                                 .wrapContentSize()
@@ -105,7 +103,9 @@ class LessonFeedbackDialogOverlay(private val pageReached: Int) : Overlay<Lesson
                 }
             },
             confirmButton = {
-                TextButton(onClick = { navigator.finish(Result.Submit(pageReached, helpful, readiness.toInt())) }) {
+                TextButton(
+                    onClick = { navigator.finish(Result.Submit(pageReached, helpful, readiness.value.toInt())) }
+                ) {
                     Text(stringResource(R.string.lesson_feedback_action_submit))
                 }
             },
