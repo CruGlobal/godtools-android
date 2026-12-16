@@ -60,7 +60,7 @@ internal fun Project.excludeAndroidSdkDependencies() {
 }
 
 private fun CommonExtension.configureSdk() {
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig.minSdk = 24
 }
 
