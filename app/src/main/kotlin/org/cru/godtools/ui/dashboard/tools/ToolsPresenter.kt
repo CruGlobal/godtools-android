@@ -19,7 +19,7 @@ import dagger.hilt.components.SingletonComponent
 import java.util.Locale
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.ccci.gto.android.common.sync.SyncTracker
 import org.ccci.gto.android.common.sync.rememberSyncTask
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent
@@ -86,7 +86,10 @@ class ToolsPresenter @AssistedInject internal constructor(
         val selectedLocale by rememberUpdatedState(filters.languageFilter.selectedItem?.code)
 
         val appLocale by settings.appLanguageFlow.collectAsState()
-        RegisterToolOrderSyncTask(selectedLocale ?: appLocale)
+        // this page can stay composed while the country is changed in settings, so the sync needs to follow the country.
+        // an empty string means no country is selected, null means the setting hasn't loaded yet
+        val syncCountry by remember { settings.getCountrySettingFlow().map { it.orEmpty() } }.collectAsState(null)
+        syncCountry?.let { RegisterToolOrderSyncTask(selectedLocale ?: appLocale, it.ifEmpty { null }) }
 
         // featured tools follow the personalized language filter, independent of the current mode's filter
         val featuredLocale by remember {
@@ -94,7 +97,9 @@ class ToolsPresenter @AssistedInject internal constructor(
                 .combine(settings.appLanguageFlow) { stored, appLanguage -> stored ?: appLanguage }
         }.collectAsState(null)
         // wait for the stored filter to load so we don't briefly sync/load the app language instead
-        featuredLocale?.let { RegisterFeaturedToolsSyncTask(it) }
+        featuredLocale?.let { locale ->
+            syncCountry?.ifEmpty { null }?.let { RegisterFeaturedToolsSyncTask(locale, it) }
+        }
         val featuredTools = rememberFeaturedTools(featuredLocale) {
             openToolDetails(it, featuredLocale, SOURCE_FEATURED)
         }
@@ -121,13 +126,13 @@ class ToolsPresenter @AssistedInject internal constructor(
     }
 
     @Composable
-    private fun RegisterToolOrderSyncTask(locale: Locale) {
-        circuitContext.rememberSyncTask(locale) { syncToolOrder(locale, it) }
+    private fun RegisterToolOrderSyncTask(locale: Locale, country: String?) {
+        circuitContext.rememberSyncTask(locale, country) { syncToolOrder(locale, country, it) }
     }
 
     @Composable
-    private fun RegisterFeaturedToolsSyncTask(locale: Locale) {
-        circuitContext.rememberSyncTask(locale) { syncFeaturedTools(locale, it) }
+    private fun RegisterFeaturedToolsSyncTask(locale: Locale, country: String) {
+        circuitContext.rememberSyncTask(locale, country) { syncFeaturedTools(locale, country, it) }
     }
 
     @Composable
@@ -179,12 +184,11 @@ class ToolsPresenter @AssistedInject internal constructor(
         navigator.goTo(ToolDetailsScreen(tool, selectedLocale))
     }
 
-    private fun SyncTracker.syncToolOrder(locale: Locale, force: Boolean = false) = launchSync {
-        syncService.syncToolOrder(locale, settings.getCountrySettingFlow().first(), force)
+    private fun SyncTracker.syncToolOrder(locale: Locale, country: String?, force: Boolean = false) = launchSync {
+        syncService.syncToolOrder(locale, country, force)
     }
 
-    private fun SyncTracker.syncFeaturedTools(locale: Locale, force: Boolean = false) = launchSync {
-        val country = settings.getCountrySettingFlow().first() ?: return@launchSync
+    private fun SyncTracker.syncFeaturedTools(locale: Locale, country: String, force: Boolean = false) = launchSync {
         syncService.syncFeaturedTools(locale, country, force)
     }
 

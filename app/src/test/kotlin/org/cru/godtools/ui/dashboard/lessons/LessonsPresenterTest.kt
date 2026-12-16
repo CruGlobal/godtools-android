@@ -698,6 +698,24 @@ class LessonsPresenterTest {
     }
 
     @Test
+    fun `SideEffect - RegisterSyncTask - re-syncs when country changes`() = testScope.runTest {
+        countryFlow.value = null
+        presenter.test {
+            awaitItemMatching { it.dataLoaded }
+            toolOrderSync.send(true)
+            coVerifyAll { syncService.syncToolOrder(Locale.ENGLISH, null, false) }
+
+            countryFlow.value = "US"
+            toolOrderSync.send(true)
+            coVerify {
+                syncService.syncToolOrder(Locale.ENGLISH, "US", false)
+                syncService.syncFeaturedTools(Locale.ENGLISH, "US", false)
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `SideEffect - RegisterSyncTask - passes force on triggered sync`() = testScope.runTest {
         presenter.test {
             awaitItemMatching { it.dataLoaded }

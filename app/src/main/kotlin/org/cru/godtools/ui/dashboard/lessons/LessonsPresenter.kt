@@ -33,7 +33,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -108,7 +107,10 @@ class LessonsPresenter @AssistedInject internal constructor(
         val appLanguage by settings.appLanguageFlow.collectAsState()
         val languageFilter = rememberLanguagesFilter(mode)
 
-        RegisterSyncTask(languageFilter.selectedItem?.code ?: appLanguage)
+        // the dashboard is already composed beneath onboarding, so the country can be selected after the initial sync.
+        // an empty string means no country is selected, null means the setting hasn't loaded yet
+        val syncCountry by remember { settings.getCountrySettingFlow().map { it.orEmpty() } }.collectAsState(null)
+        syncCountry?.let { RegisterSyncTask(languageFilter.selectedItem?.code ?: appLanguage, it.ifEmpty { null }) }
 
         // featured lessons follow the personalized language filter, independent of the current mode's filter
         val featuredLocale by remember {
@@ -116,7 +118,9 @@ class LessonsPresenter @AssistedInject internal constructor(
                 .combine(settings.appLanguageFlow) { stored, appLanguage -> stored ?: appLanguage }
         }.collectAsState(null)
         // wait for the stored filter to load so we don't briefly sync/load the app language instead
-        featuredLocale?.let { RegisterFeaturedLessonsSyncTask(it) }
+        featuredLocale?.let { locale ->
+            syncCountry?.ifEmpty { null }?.let { RegisterFeaturedLessonsSyncTask(locale, it) }
+        }
         val featuredLessons = rememberFeaturedLessons(featuredLocale)
         val lessons = rememberLessons(mode, languageFilter.selectedItem?.code ?: appLanguage)
 
@@ -253,22 +257,20 @@ class LessonsPresenter @AssistedInject internal constructor(
         }
 
     @Composable
-    private fun RegisterSyncTask(locale: Locale) {
-        circuitContext.rememberSyncTask(locale) { syncData(locale, it) }
+    private fun RegisterSyncTask(locale: Locale, country: String?) {
+        circuitContext.rememberSyncTask(locale, country) { syncData(locale, country, it) }
     }
 
     @Composable
-    private fun RegisterFeaturedLessonsSyncTask(locale: Locale) {
-        circuitContext.rememberSyncTask(locale) { syncFeaturedLessons(locale, it) }
+    private fun RegisterFeaturedLessonsSyncTask(locale: Locale, country: String) {
+        circuitContext.rememberSyncTask(locale, country) { syncFeaturedLessons(locale, country, it) }
     }
 
-    private fun SyncTracker.syncData(locale: Locale, force: Boolean = false) = launchSync {
-        val country = settings.getCountrySettingFlow().first()
+    private fun SyncTracker.syncData(locale: Locale, country: String?, force: Boolean = false) = launchSync {
         syncService.syncToolOrder(locale, country, force)
     }
 
-    private fun SyncTracker.syncFeaturedLessons(locale: Locale, force: Boolean = false) = launchSync {
-        val country = settings.getCountrySettingFlow().first() ?: return@launchSync
+    private fun SyncTracker.syncFeaturedLessons(locale: Locale, country: String, force: Boolean = false) = launchSync {
         syncService.syncFeaturedTools(locale, country, force)
     }
 
