@@ -80,18 +80,22 @@ class DashboardDeepLinkParserTest {
 
     // region parseDeepLink()
     @Test
-    fun `parseDeepLink() - Custom URI Scheme - defaults to HomeScreen`() {
+    fun `parseDeepLink() - Custom URI Scheme - defaults to LessonsScreen`() {
         assertEquals(
-            listOf(DashboardScreen(HomeScreen)),
+            listOf(DashboardScreen(LessonsScreen)),
             parseDeepLink(Uri.parse("godtools://$HOST_GODTOOLS_CUSTOM_URI/dashboard"))
         )
         assertEquals(
-            listOf(DashboardScreen(HomeScreen)),
-            parseDeepLink(Uri.parse("godtools://$HOST_GODTOOLS_CUSTOM_URI/dashboard/home"))
+            listOf(DashboardScreen(LessonsScreen)),
+            parseDeepLink(Uri.parse("godtools://$HOST_GODTOOLS_CUSTOM_URI/dashboard/unknown"))
         )
+    }
+
+    @Test
+    fun `parseDeepLink() - Custom URI Scheme - HomeScreen`() {
         assertEquals(
             listOf(DashboardScreen(HomeScreen)),
-            parseDeepLink(Uri.parse("godtools://$HOST_GODTOOLS_CUSTOM_URI/dashboard/unknown"))
+            parseDeepLink(Uri.parse("godtools://$HOST_GODTOOLS_CUSTOM_URI/dashboard/home"))
         )
     }
 
@@ -112,18 +116,22 @@ class DashboardDeepLinkParserTest {
     }
 
     @Test
-    fun `parseDeepLink() - godtoolsapp_com - defaults to HomeScreen`() {
+    fun `parseDeepLink() - godtoolsapp_com - defaults to LessonsScreen`() {
         assertEquals(
-            listOf(DashboardScreen(HomeScreen)),
+            listOf(DashboardScreen(LessonsScreen)),
             parseDeepLink(Uri.parse("https://$HOST_GODTOOLSAPP_COM/deeplink/dashboard"))
         )
         assertEquals(
-            listOf(DashboardScreen(HomeScreen)),
-            parseDeepLink(Uri.parse("https://$HOST_GODTOOLSAPP_COM/deeplink/dashboard/home"))
+            listOf(DashboardScreen(LessonsScreen)),
+            parseDeepLink(Uri.parse("https://$HOST_GODTOOLSAPP_COM/deeplink/dashboard/unknown"))
         )
+    }
+
+    @Test
+    fun `parseDeepLink() - godtoolsapp_com - HomeScreen`() {
         assertEquals(
             listOf(DashboardScreen(HomeScreen)),
-            parseDeepLink(Uri.parse("https://$HOST_GODTOOLSAPP_COM/deeplink/dashboard/unknown"))
+            parseDeepLink(Uri.parse("https://$HOST_GODTOOLSAPP_COM/deeplink/dashboard/home"))
         )
     }
 
@@ -144,18 +152,22 @@ class DashboardDeepLinkParserTest {
     }
 
     @Test
-    fun `parseDeepLink() - dynalinks - defaults to HomeScreen`() {
+    fun `parseDeepLink() - dynalinks - defaults to LessonsScreen`() {
         assertEquals(
-            listOf(DashboardScreen(HomeScreen)),
+            listOf(DashboardScreen(LessonsScreen)),
             parseDeepLink(Uri.parse("https://$HOST_DYNALINKS/deeplink/dashboard"))
         )
         assertEquals(
-            listOf(DashboardScreen(HomeScreen)),
-            parseDeepLink(Uri.parse("https://$HOST_DYNALINKS/deeplink/dashboard/home"))
+            listOf(DashboardScreen(LessonsScreen)),
+            parseDeepLink(Uri.parse("https://$HOST_DYNALINKS/deeplink/dashboard/unknown"))
         )
+    }
+
+    @Test
+    fun `parseDeepLink() - dynalinks - HomeScreen`() {
         assertEquals(
             listOf(DashboardScreen(HomeScreen)),
-            parseDeepLink(Uri.parse("https://$HOST_DYNALINKS/deeplink/dashboard/unknown"))
+            parseDeepLink(Uri.parse("https://$HOST_DYNALINKS/deeplink/dashboard/home"))
         )
     }
 

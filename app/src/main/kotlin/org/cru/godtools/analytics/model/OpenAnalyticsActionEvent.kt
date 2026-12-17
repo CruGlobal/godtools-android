@@ -16,7 +16,6 @@ internal class OpenAnalyticsActionEvent(action: String, private val tool: String
         const val SOURCE_FAVORITE = "favorite_tools"
         const val SOURCE_ALL_TOOLS = "all_tools"
         const val SOURCE_FEATURED = "featured"
-        const val SOURCE_SPOTLIGHT = "spotlight"
         const val SOURCE_TOOL_DETAILS = "tool_details"
         const val SOURCE_VARIANTS = "versions"
     }

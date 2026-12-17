@@ -1,5 +1,6 @@
 package org.cru.godtools.ui.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,9 @@ fun OnboardingLayout(state: OnboardingPresenter.UiState, modifier: Modifier = Mo
 
     val coroutineScope = rememberCoroutineScope()
     val pagerState = state.pagerState
+
+    // onboarding can only be exited via the Skip or Finish actions
+    BackHandler {}
 
     RecordAnalyticsScreen(OnboardingAnalyticsScreenEvent(pagerState.currentPage))
 

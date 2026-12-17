@@ -28,7 +28,7 @@ object DashboardDeepLinkParser : CircuitDeepLinkParser {
             uri.isDashboardDynalinksDeepLink() -> findPageByUriPathSegment(uri.pathSegments.getOrNull(2))
             uri.isDashboardGodToolsDeepLink() -> findPageByUriPathSegment(uri.pathSegments.getOrNull(2))
             uri.isDashboardLessonsDeepLink() -> LessonsScreen
-            else -> HomeScreen
+            else -> LessonsScreen
         }
 
         return listOf(DashboardScreen(page))
@@ -56,6 +56,6 @@ object DashboardDeepLinkParser : CircuitDeepLinkParser {
         "lessons" -> LessonsScreen
         "tools" -> ToolsScreen
         "home" -> HomeScreen
-        else -> HomeScreen
+        else -> LessonsScreen
     }
 }
