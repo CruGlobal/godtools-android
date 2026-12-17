@@ -1,6 +1,6 @@
 [versions]
 accompanist = "0.36.0"
-android-gradle-plugin = "9.5.2"
+android-gradle-plugin = "9.5.3"
 androidx-activity = "1.13.0"
 androidx-compose-foundation = "1.13.1"
 androidx-compose-material3 = "1.5.0"
@@ -68,7 +68,7 @@ androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx
 androidx-databinding-compiler = { module = "androidx.databinding:databinding-compiler", version.ref = "android-gradle-plugin" }
 androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "androidx-datastore" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidx-datastore" }
-androidx-fragment-ktx = "androidx.fragment:fragment-ktx:1.9.1"
+androidx-fragment-ktx = "androidx.fragment:fragment-ktx:1.9.2"
 androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidx-hilt" }
 androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "androidx-hilt" }
 androidx-lifecycle-livedata-ktx = { module = "androidx.lifecycle:lifecycle-livedata-ktx", version.ref = "androidx-lifecycle" }
@@ -173,8 +173,8 @@ hilt = { module = "com.google.dagger:hilt-android", version.ref = "dagger" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "dagger" }
 hilt-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "dagger" }
 javapoet = "com.squareup:javapoet:1.14.0"
-json = "org.json:json:20260814"
-jsonUnit-assertj = "net.javacrumbs.json-unit:json-unit-assertj:6.4.0"
+json = "org.json:json:20261213"
+jsonUnit-assertj = "net.javacrumbs.json-unit:json-unit-assertj:6.4.1"
 jsoup = "org.jsoup:jsoup:1.24.1"
 junit = "junit:junit:4.13.2"
 kotlin-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinCoroutines" }
