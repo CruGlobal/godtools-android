@@ -60,10 +60,10 @@ class OnboardingPresenterTest {
 
     // region Feature Discovery
     @Test
-    fun `Feature Discovery - sets feature discovered`() = runTest {
+    fun `Feature Discovery - not set until onboarding is completed`() = runTest {
         createPresenter().test {
             awaitItem()
-            verify { settings.setFeatureDiscovered(Settings.FEATURE_TUTORIAL_ONBOARDING) }
+            verify(exactly = 0) { settings.setFeatureDiscovered(Settings.FEATURE_TUTORIAL_ONBOARDING) }
         }
     }
     // endregion Feature Discovery
@@ -84,6 +84,7 @@ class OnboardingPresenterTest {
         createPresenter().test {
             awaitItem().eventSink(OnboardingPresenter.UiEvent.Skip)
             verify { eventBus.post(TutorialAnalyticsActionEvent(TutorialAnalyticsActionNames.ONBOARDING_SKIP)) }
+            verify { settings.setFeatureDiscovered(Settings.FEATURE_TUTORIAL_ONBOARDING) }
             navigator.awaitPop()
         }
     }
@@ -97,12 +98,6 @@ class OnboardingPresenterTest {
             assertEquals(AppLanguageScreen, navigator.awaitNextScreen())
         }
     }
-
-    @Test
-    fun `UiEvent - Next - language already set - navigates to CountrySettingsScreen`() = runTest {
-        // TODO: Testing the full answering navigator callback chain requires integration testing.
-        //  The FakeNavigator doesn't trigger rememberAnsweringNavigator callbacks in unit tests.
-    }
     // endregion UiEvent.Next
 
     // region UiEvent.Finish
@@ -111,6 +106,7 @@ class OnboardingPresenterTest {
         createPresenter().test {
             awaitItem().eventSink(OnboardingPresenter.UiEvent.Finish)
             verify { eventBus.post(TutorialAnalyticsActionEvent(TutorialAnalyticsActionNames.ONBOARDING_FINISH)) }
+            verify { settings.setFeatureDiscovered(Settings.FEATURE_TUTORIAL_ONBOARDING) }
             navigator.awaitPop()
         }
     }
