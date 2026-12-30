@@ -4,12 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.CircuitContext
 import com.slack.circuit.runtime.CircuitUiEvent
@@ -21,24 +17,26 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.components.SingletonComponent
 import java.util.Locale
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import org.ccci.gto.android.common.sync.SyncTracker
 import org.ccci.gto.android.common.sync.rememberSyncTask
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.ACTION_OPEN_TOOL_DETAILS
 import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.SOURCE_ALL_TOOLS
-import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.SOURCE_SPOTLIGHT
-import org.cru.godtools.base.CONFIG_UI_DASHBOARD_PERSONALIZATION_ENABLED
+import org.cru.godtools.analytics.model.OpenAnalyticsActionEvent.Companion.SOURCE_FEATURED
 import org.cru.godtools.base.Settings
 import org.cru.godtools.base.ui.circuit.screen.dashboard.page.ToolsScreen
+import org.cru.godtools.db.repository.LanguagesRepository
+import org.cru.godtools.db.repository.rememberLanguage
 import org.cru.godtools.model.Language
 import org.cru.godtools.model.Tool
 import org.cru.godtools.sync.GodToolsSyncService
 import org.cru.godtools.ui.banner.Banner
 import org.cru.godtools.ui.banner.BannerPresenter
 import org.cru.godtools.ui.banner.favoritetools.FavoriteToolsBannerPresenter
+import org.cru.godtools.ui.dashboard.personalization.LocalDashboardPersonalizationState
 import org.cru.godtools.ui.dashboard.tools.ToolFiltersStateProducer.Filters
 import org.cru.godtools.ui.dashboard.tools.ToolsPresenter.UiState
 import org.cru.godtools.ui.dashboard.tools.ToolsPresenter.UiState.Mode
@@ -50,8 +48,8 @@ import org.greenrobot.eventbus.EventBus
 
 class ToolsPresenter @AssistedInject internal constructor(
     private val eventBus: EventBus,
-    private val remoteConfig: FirebaseRemoteConfig,
     private val settings: Settings,
+    private val languagesRepository: LanguagesRepository,
     private val toolCardPresenter: ToolCardPresenter,
     private val favoriteToolsBannerPresenter: BannerPresenter<FavoriteToolsBannerPresenter.UiState>,
     private val featuredToolsFlowProducer: FeaturedToolsFlowProducer,
@@ -69,9 +67,6 @@ class ToolsPresenter @AssistedInject internal constructor(
         val spotlightTools: List<ToolCardPresenter.UiState> = emptyList(),
         val filters: Filters = Filters(),
         val tools: List<ToolCardPresenter.UiState> = emptyList(),
-        // TODO: temporary until personalization is rolled out to everyone,
-        //       then this can be removed and the mode logic simplified
-        val isPersonalizationEnabled: Boolean = false,
         val eventSink: (UiEvent) -> Unit = {},
     ) : CircuitUiState {
         enum class Mode { PERSONALIZATION, ALL_TOOLS }
@@ -85,22 +80,29 @@ class ToolsPresenter @AssistedInject internal constructor(
 
     @Composable
     override fun present(): UiState {
-        val isPersonalizationEnabled = rememberSaveable {
-            remoteConfig.getBoolean(CONFIG_UI_DASHBOARD_PERSONALIZATION_ENABLED)
-        }
-        var mode by rememberSaveable {
-            mutableStateOf(if (isPersonalizationEnabled) Mode.PERSONALIZATION else Mode.ALL_TOOLS)
-        }
+        val personalization = LocalDashboardPersonalizationState.current
+        val mode = if (personalization.toolsPersonalized) Mode.PERSONALIZATION else Mode.ALL_TOOLS
         val filters = toolFiltersStateProducer.produce(mode)
         val selectedLocale by rememberUpdatedState(filters.languageFilter.selectedItem?.code)
 
         val appLocale by settings.appLanguageFlow.collectAsState()
-        RegisterSyncTask(selectedLocale ?: appLocale)
+        // this page can stay composed while the country is changed in settings, so the sync needs to follow the country.
+        // an empty string means no country is selected, null means the setting hasn't loaded yet
+        val syncCountry by remember { settings.getCountrySettingFlow().map { it.orEmpty() } }.collectAsState(null)
+        syncCountry?.let { RegisterToolOrderSyncTask(selectedLocale ?: appLocale, it.ifEmpty { null }) }
 
-        val featuredTools = rememberFeaturedTools(
-            mode = mode,
-            language = filters.languageFilter.selectedItem
-        ) { openToolDetails(it, selectedLocale, SOURCE_SPOTLIGHT) }
+        // featured tools follow the personalized language filter, independent of the current mode's filter
+        val featuredLocale by remember {
+            settings.getDashboardPersonalizedFilterLocaleFlow()
+                .combine(settings.appLanguageFlow) { stored, appLanguage -> stored ?: appLanguage }
+        }.collectAsState(null)
+        // wait for the stored filter to load so we don't briefly sync/load the app language instead
+        featuredLocale?.let { locale ->
+            syncCountry?.ifEmpty { null }?.let { RegisterFeaturedToolsSyncTask(locale, it) }
+        }
+        val featuredTools = rememberFeaturedTools(featuredLocale) {
+            openToolDetails(it, featuredLocale, SOURCE_FEATURED)
+        }
 
         val tools = rememberTools(
             mode = mode,
@@ -112,36 +114,35 @@ class ToolsPresenter @AssistedInject internal constructor(
             mode = mode,
             banner = favoriteToolsBannerPresenter.present(),
             dataLoaded = featuredTools != null && tools != null,
-            spotlightTools = when {
-                isPersonalizationEnabled && mode == Mode.ALL_TOOLS -> emptyList()
-                else -> featuredTools.orEmpty()
-            },
+            spotlightTools = if (mode == Mode.PERSONALIZATION) featuredTools.orEmpty() else emptyList(),
             filters = filters,
             tools = tools.orEmpty(),
-            isPersonalizationEnabled = isPersonalizationEnabled,
         ) {
             when (it) {
-                is UiEvent.ChangeMode -> mode = it.mode
+                is UiEvent.ChangeMode -> personalization.toolsPersonalized = it.mode == Mode.PERSONALIZATION
                 is UiEvent.OpenLocalizationSettings -> navigator.goTo(CountrySettingsScreen)
             }
         }
     }
 
     @Composable
-    private fun RegisterSyncTask(locale: Locale) {
-        circuitContext.rememberSyncTask(locale) { syncData(locale, it) }
+    private fun RegisterToolOrderSyncTask(locale: Locale, country: String?) {
+        circuitContext.rememberSyncTask(locale, country) { syncToolOrder(locale, country, it) }
+    }
+
+    @Composable
+    private fun RegisterFeaturedToolsSyncTask(locale: Locale, country: String) {
+        circuitContext.rememberSyncTask(locale, country) { syncFeaturedTools(locale, country, it) }
     }
 
     @Composable
     private fun rememberFeaturedTools(
-        mode: Mode,
-        language: Language?,
+        locale: Locale?,
         onOpenToolDetails: (String) -> Unit,
     ): List<ToolCardPresenter.UiState>? {
-        val locale = language?.code
-        val tools by remember(mode, locale) {
-            featuredToolsFlowProducer.getFlow(mode, locale)
-        }.collectAsState(null)
+        val tools by remember(locale) { locale?.let { featuredToolsFlowProducer.getFlow(it) } ?: emptyFlow() }
+            .collectAsState(null)
+        val language = languagesRepository.rememberLanguage(locale)
         return tools?.toToolCardState(language, onOpenToolDetails)
     }
 
@@ -183,12 +184,12 @@ class ToolsPresenter @AssistedInject internal constructor(
         navigator.goTo(ToolDetailsScreen(tool, selectedLocale))
     }
 
-    private fun SyncTracker.syncData(locale: Locale, force: Boolean = false) = launchSync {
-        val country = settings.getCountrySettingFlow().first()
-        coroutineScope {
-            if (country != null) launch { syncService.syncFeaturedTools(locale, country, force) }
-            launch { syncService.syncToolOrder(locale, country, force) }
-        }
+    private fun SyncTracker.syncToolOrder(locale: Locale, country: String?, force: Boolean = false) = launchSync {
+        syncService.syncToolOrder(locale, country, force)
+    }
+
+    private fun SyncTracker.syncFeaturedTools(locale: Locale, country: String, force: Boolean = false) = launchSync {
+        syncService.syncFeaturedTools(locale, country, force)
     }
 
     @AssistedFactory

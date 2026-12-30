@@ -84,8 +84,10 @@ class DashboardActivity : BaseActivity() {
     // region Lifecycle
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val initialScreen = intent?.let { processIntent(it) } ?: DashboardScreen()
-        triggerOnboardingIfNecessary()
+        val deepLinkScreen = intent?.let { processIntent(it) }
+        val initialScreen = deepLinkScreen ?: DashboardScreen()
+        // changing the language during onboarding can recreate this activity while onboarding is still above it
+        if (savedInstanceState == null && deepLinkScreen == null) triggerOnboardingIfNecessary()
 
         // region optInNotification
         optInNotificationController.init()
@@ -97,7 +99,10 @@ class DashboardActivity : BaseActivity() {
             permissionContinuation = null
         }
 
-        optInNotificationController.shouldPromptNotificationSheet()
+        if (!viewModel.isOptInNotificationChecked) {
+            viewModel.isOptInNotificationChecked = true
+            if (deepLinkScreen == null) optInNotificationController.shouldPromptNotificationSheet()
+        }
         // endregion optInNotification
 
         enableEdgeToEdge()
@@ -145,6 +150,9 @@ class DashboardActivity : BaseActivity() {
         val screen = processIntent(newIntent)
         if (screen != null) {
             deepLinkNavEvents.trySend(NavEvent.ResetRoot(screen))
+        } else {
+            // this activity is singleTask, so returning via the launcher icon closes any in-progress onboarding
+            triggerOnboardingIfNecessary()
         }
     }
 
@@ -170,7 +178,6 @@ class DashboardActivity : BaseActivity() {
 
     private fun triggerOnboardingIfNecessary() {
         if (settings.isFeatureDiscovered(FEATURE_TUTORIAL_ONBOARDING)) return
-        optInNotificationController.isOnboardingLaunch = true
         startCircuitActivity(OnboardingScreen)
     }
 }

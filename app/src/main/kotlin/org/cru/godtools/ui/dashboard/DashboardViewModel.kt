@@ -14,6 +14,9 @@ class DashboardViewModel : ViewModel() {
         permissionStatus = status
     }
 
+    // tracked here so that the prompt is checked once per launch, and not when the activity is recreated
+    var isOptInNotificationChecked = false
+
     private val _showOptInNotification = MutableStateFlow(false)
     val showOptInNotification = _showOptInNotification.asStateFlow()
 
